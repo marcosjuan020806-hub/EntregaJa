@@ -1,63 +1,60 @@
-
 class ListaEstatica:
-    """
-    Representa uma lista de capacidade fixa para pedidos.
-
-    Cada posição pode armazenar um pedido ou ficar livre.
-    """
-
-    def __init__(self, capacidade=8):
+    def __init__(self, capacidade: int = 8):
         if capacidade <= 0:
             raise ValueError("A capacidade deve ser positiva.")
-
         self.capacidade = capacidade
-        self.pedidos = [None] * capacidade
+        self.dados = [None] * capacidade
+        self.tamanho = 0
 
-    def listar(self):
-        return self.pedidos.copy()
+    def esta_vazia(self):
+        return self.tamanho == 0
 
-    def buscar_por_posicao(self, posicao):
-        self._validar_posicao(posicao)
-        return self.pedidos[posicao]
+    def esta_cheia(self):
+        return self.tamanho >= self.capacidade
 
-    def _validar_posicao(self, posicao):
+    def _validar_posicao(self, posicao: int):
         if not isinstance(posicao, int):
-            raise TypeError("A posição deve ser um número inteiro.")
-
+            raise TypeError("A posição deve ser inteiro.")
         if posicao < 0 or posicao >= self.capacidade:
             raise IndexError("Posição inexistente.")
 
-    def inserir(self, pedido):
-        if pedido is None:
-            raise ValueError("É necessário informar um pedido.")
+    def inserir(self, item):
+        if item is None:
+            raise ValueError("Item não pode ser None.")
+        if self.esta_cheia():
+            raise OverflowError("Lista estática cheia.")
+        for i in range(self.capacidade):
+            if self.dados[i] is None:
+                self.dados[i] = item
+                self.tamanho += 1
+                return i
+        raise OverflowError("Lista estática cheia.")
 
-        for indice in range(self.capacidade):
-            if self.pedidos[indice] is None:
-                self.pedidos[indice] = pedido
-                return indice
-
-        raise OverflowError("Não existem posições livres.")
-
-    def remover(self, posicao):
+    def remover(self, posicao: int):
         self._validar_posicao(posicao)
-
-        if self.pedidos[posicao] is None:
+        if self.dados[posicao] is None:
             return False
-
-        self.pedidos[posicao] = None
+        self.dados[posicao] = None
+        self.tamanho -= 1
         return True
 
-    def quantidade_ocupada(self):
-        return sum(
-            1 for pedido in self.pedidos
-            if pedido is not None
-        )
+    def atualizar(self, posicao: int, item):
+        self._validar_posicao(posicao)
+        if self.dados[posicao] is None:
+            raise ValueError("Posição vazia; use inserir.")
+        if item is None:
+            raise ValueError("Item não pode ser None.")
+        self.dados[posicao] = item
 
-    def quantidade_livre(self):
-        return self.capacidade - self.quantidade_ocupada()
+    def consultar(self, posicao: int):
+        self._validar_posicao(posicao)
+        return self.dados[posicao]
 
-    def esta_cheia(self):
-        return self.quantidade_livre() == 0
+    def listar(self):
+        return [self.dados[i] for i in range(self.capacidade)]
 
-    def esta_vazia(self):
-        return self.quantidade_ocupada() == 0
+    def listar_ocupados(self):
+        return [x for x in self.dados if x is not None]
+
+    def quantidade(self):
+        return self.tamanho
