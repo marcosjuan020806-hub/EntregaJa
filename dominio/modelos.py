@@ -1,5 +1,5 @@
-
 from dataclasses import dataclass
+from typing import Tuple
 
 
 @dataclass
@@ -22,9 +22,27 @@ class Produto:
 
 
 @dataclass
+class Cliente:
+    id: int
+    nome: str
+    bairro: str
+    categorias_favoritas: Tuple[str, ...] = ()
+
+
+@dataclass
+class Entregador:
+    id: int
+    nome: str
+    disponivel: bool = True
+
+
+@dataclass
 class Pedido:
     id: int
+    cliente_id: int
     restaurante_id: int
-    produtos: tuple
+    itens: Tuple[str, ...]
     valor_total: float
+    prioridade: str = "normal"
     status: str = "Pendente"
+    tempo_espera_min: int = 0
