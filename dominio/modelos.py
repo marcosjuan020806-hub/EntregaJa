@@ -2,7 +2,6 @@
 from dataclasses import dataclass
 
 
-# Modelo de Restaurante
 @dataclass
 class Restaurante:
     id: int
@@ -12,7 +11,6 @@ class Restaurante:
     avaliacao: float
 
 
-# Modelo de Produto
 @dataclass
 class Produto:
     id: int
@@ -23,7 +21,6 @@ class Produto:
     disponivel: bool = True
 
 
-# Modelo de Pedido
 @dataclass
 class Pedido:
     id: int
