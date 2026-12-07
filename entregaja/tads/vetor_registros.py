@@ -1,7 +1,8 @@
 
 class VetorRegistros:
     """
-    Armazena registros de pacientes em um vetor de capacidade fixa.
+    Armazena registros do EntregaJá em um vetor
+    de capacidade fixa.
     """
 
     def __init__(self, capacidade):
@@ -14,35 +15,30 @@ class VetorRegistros:
 
     @staticmethod
     def obter_identificador(registro):
-        """
-        Retorna o prontuário do paciente.
-        Também aceita o atributo id dos modelos antigos.
-        """
-
-        if hasattr(registro, "prontuario"):
-            return registro.prontuario
-
         if hasattr(registro, "id"):
             return registro.id
 
         raise AttributeError(
-            "O registro precisa ter um atributo 'prontuario' ou 'id'."
+            "O registro precisa possuir um atributo 'id'."
         )
 
     def inserir(self, registro):
         if self.tamanho >= self.capacidade:
             raise OverflowError("Vetor cheio.")
 
+        identificador = self.obter_identificador(registro)
+
+        if self.buscar_por_id(identificador) is not None:
+            raise ValueError("Já existe um registro com esse ID.")
+
         self.dados[self.tamanho] = registro
         self.tamanho += 1
 
     def listar(self):
-        resultado = []
-
-        for i in range(self.tamanho):
-            resultado.append(self.dados[i])
-
-        return resultado
+        return [
+            self.dados[i]
+            for i in range(self.tamanho)
+        ]
 
     def buscar_por_id(self, identificador):
         for i in range(self.tamanho):
@@ -53,14 +49,12 @@ class VetorRegistros:
 
         return None
 
-    def buscar_por_prontuario(self, prontuario):
-        return self.buscar_por_id(prontuario)
-
     def alterar(self, identificador, novo_registro):
-        for i in range(self.tamanho):
-            registro = self.dados[i]
+        if self.obter_identificador(novo_registro) != identificador:
+            raise ValueError("O ID do registro não pode ser alterado.")
 
-            if self.obter_identificador(registro) == identificador:
+        for i in range(self.tamanho):
+            if self.obter_identificador(self.dados[i]) == identificador:
                 self.dados[i] = novo_registro
                 return True
 
@@ -68,9 +62,7 @@ class VetorRegistros:
 
     def excluir(self, identificador):
         for i in range(self.tamanho):
-            registro = self.dados[i]
-
-            if self.obter_identificador(registro) == identificador:
+            if self.obter_identificador(self.dados[i]) == identificador:
 
                 for j in range(i, self.tamanho - 1):
                     self.dados[j] = self.dados[j + 1]
