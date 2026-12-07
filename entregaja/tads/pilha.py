@@ -1,10 +1,10 @@
 
 class Pilha:
     """
-    Implementa uma pilha para armazenar operações recentes.
+    Armazena operações recentes realizadas no sistema EntregaJá.
 
-    No sistema de triagem, será utilizada para permitir
-    desfazer o último agendamento registrado.
+    Segue o princípio LIFO:
+    o último elemento inserido é o primeiro a sair.
     """
 
     def __init__(self):
@@ -13,8 +13,8 @@ class Pilha:
     def esta_vazia(self):
         return len(self.dados) == 0
 
-    def empilhar(self, elemento):
-        self.dados.append(elemento)
+    def empilhar(self, operacao):
+        self.dados.append(operacao)
 
     def desempilhar(self):
         if self.esta_vazia():
