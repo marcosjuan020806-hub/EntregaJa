@@ -6,8 +6,6 @@ class NoPilha:
 
 class Pilha:
     """
-    Pilha LIFO com nós encadeados (sem list.append/pop).
-
     Pré: desempilhar em vazia retorna None.
     Pós: empilhar torna o novo elemento o topo.
     """
