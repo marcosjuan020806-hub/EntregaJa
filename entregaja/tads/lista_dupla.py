@@ -1,7 +1,6 @@
+
 class NoDuplo:
-    """
-    Representa um nó da lista duplamente encadeada.
-    """
+    """Representa um nó da lista duplamente encadeada."""
 
     def __init__(self, dado):
         self.dado = dado
@@ -11,10 +10,9 @@ class NoDuplo:
 
 class ListaDupla:
     """
-    Implementa uma lista duplamente encadeada.
+    Armazena o histórico de movimentações dos pedidos.
 
-    Será utilizada para armazenar o histórico de atendimentos,
-    permitindo percorrer os registros nos dois sentidos.
+    Permite percorrer os registros nos dois sentidos.
     """
 
     def __init__(self):
