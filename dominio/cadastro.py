@@ -1,7 +1,7 @@
 from dominio.modelos import Restaurante
-from tads.vetor_registros import VetorRegistros
-from tads.arvore_bst import ArvoreBST
-from tads.tabela_hash import TabelaHash
+from entregaja.tads.vetor_registros import VetorRegistros
+from entregaja.tads.arvore_bst import ArvoreBST
+from entregaja.tads.tabela_hash import TabelaHash
 
 
 class CadastroRestaurantes:
