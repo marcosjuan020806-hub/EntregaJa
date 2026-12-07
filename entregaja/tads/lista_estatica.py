@@ -1,82 +1,63 @@
 
 class ListaEstatica:
     """
-    Representa os oito consultórios de uma unidade de saúde.
+    Representa uma lista de capacidade fixa para pedidos.
 
-    Cada posição guarda o número do consultório,
-    o paciente atendido e seu estado de ocupação.
+    Cada posição pode armazenar um pedido ou ficar livre.
     """
 
-    CAPACIDADE = 8
+    def __init__(self, capacidade=8):
+        if capacidade <= 0:
+            raise ValueError("A capacidade deve ser positiva.")
 
-    def __init__(self):
-        self.consultorios = []
-
-        for numero in range(1, self.CAPACIDADE + 1):
-            consultorio = {
-                "numero": numero,
-                "paciente": None,
-                "status": "Livre"
-            }
-
-            self.consultorios.append(consultorio)
-
-    def verificar_numero(self, numero):
-        if not isinstance(numero, int):
-            raise TypeError("O número do consultório deve ser inteiro.")
-
-        if numero < 1 or numero > self.CAPACIDADE:
-            raise ValueError("Consultório inexistente.")
+        self.capacidade = capacidade
+        self.pedidos = [None] * capacidade
 
     def listar(self):
-        return [consultorio.copy() for consultorio in self.consultorios]
+        return self.pedidos.copy()
 
-    def buscar_por_numero(self, numero):
-        self.verificar_numero(numero)
+    def buscar_por_posicao(self, posicao):
+        self._validar_posicao(posicao)
+        return self.pedidos[posicao]
 
-        indice = numero - 1
+    def _validar_posicao(self, posicao):
+        if not isinstance(posicao, int):
+            raise TypeError("A posição deve ser um número inteiro.")
 
-        return self.consultorios[indice].copy()
+        if posicao < 0 or posicao >= self.capacidade:
+            raise IndexError("Posição inexistente.")
 
-    def ocupar(self, numero, paciente):
-        self.verificar_numero(numero)
+    def inserir(self, pedido):
+        if pedido is None:
+            raise ValueError("É necessário informar um pedido.")
 
-        if paciente is None:
-            raise ValueError("É necessário informar um paciente.")
+        for indice in range(self.capacidade):
+            if self.pedidos[indice] is None:
+                self.pedidos[indice] = pedido
+                return indice
 
-        indice = numero - 1
-        consultorio = self.consultorios[indice]
+        raise OverflowError("Não existem posições livres.")
 
-        if consultorio["status"] == "Ocupado":
-            raise ValueError("Esse consultório já está ocupado.")
+    def remover(self, posicao):
+        self._validar_posicao(posicao)
 
-        consultorio["paciente"] = paciente
-        consultorio["status"] = "Ocupado"
-
-        return True
-
-    def liberar(self, numero):
-        self.verificar_numero(numero)
-
-        indice = numero - 1
-        consultorio = self.consultorios[indice]
-
-        if consultorio["status"] == "Livre":
+        if self.pedidos[posicao] is None:
             return False
 
-        consultorio["paciente"] = None
-        consultorio["status"] = "Livre"
-
+        self.pedidos[posicao] = None
         return True
 
-    def quantidade_ocupados(self):
-        quantidade = 0
+    def quantidade_ocupada(self):
+        return sum(
+            1 for pedido in self.pedidos
+            if pedido is not None
+        )
 
-        for consultorio in self.consultorios:
-            if consultorio["status"] == "Ocupado":
-                quantidade += 1
+    def quantidade_livre(self):
+        return self.capacidade - self.quantidade_ocupada()
 
-        return quantidade
+    def esta_cheia(self):
+        return self.quantidade_livre() == 0
 
-    def quantidade_livres(self):
-        return self.CAPACIDADE - self.quantidade_ocupados()
+    def esta_vazia(self):
+        return self.quantidade_ocupada() == 0
