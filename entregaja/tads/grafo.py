@@ -1,106 +1,422 @@
+
+class NoSequencia:
+    """Nó usado para armazenar resultados sem lista dinâmica."""
+
+    def __init__(self, dado, proximo=None):
+        self.dado = dado
+        self.proximo = proximo
+
+
+class SequenciaGrafo:
+    """Sequência encadeada para armazenar resultados do grafo."""
+
+    def __init__(self):
+        self._inicio = None
+        self._fim = None
+        self._tamanho = 0
+
+    def adicionar(self, dado):
+        novo = NoSequencia(dado)
+
+        if self._inicio is None:
+            self._inicio = novo
+            self._fim = novo
+        else:
+            self._fim.proximo = novo
+            self._fim = novo
+
+        self._tamanho += 1
+
+    def __len__(self):
+        return self._tamanho
+
+    def __iter__(self):
+        atual = self._inicio
+
+        while atual is not None:
+            yield atual.dado
+            atual = atual.proximo
+
+    def __getitem__(self, indice):
+        if indice < 0:
+            indice += self._tamanho
+
+        if indice < 0 or indice >= self._tamanho:
+            raise IndexError("Índice fora dos limites.")
+
+        atual = self._inicio
+        posicao = 0
+
+        while posicao < indice:
+            atual = atual.proximo
+            posicao += 1
+
+        return atual.dado
+
+    def __eq__(self, outro):
+        try:
+            if len(self) != len(outro):
+                return False
+
+            atual = self._inicio
+
+            for elemento in outro:
+                if atual.dado != elemento:
+                    return False
+
+                atual = atual.proximo
+
+            return True
+
+        except TypeError:
+            return False
+
+    def __repr__(self):
+        texto = "["
+        atual = self._inicio
+
+        while atual is not None:
+            texto += repr(atual.dado)
+
+            if atual.proximo is not None:
+                texto += ", "
+
+            atual = atual.proximo
+
+        texto += "]"
+        return texto
+
+
+class NoAresta:
+    """Representa uma ligação entre dois vértices."""
+
+    def __init__(self, destino, peso, proximo=None):
+        self.destino = destino
+        self.peso = peso
+        self.proximo = proximo
+
+
+class NoVertice:
+    """Representa um vértice e suas adjacências."""
+
+    def __init__(self, valor):
+        self.valor = valor
+        self.arestas = None
+        self.proximo = None
+        self.visitado = False
+        self.anterior = None
+
+
+class NoFila:
+    """Nó da fila encadeada utilizada pela BFS."""
+
+    def __init__(self, vertice, proximo=None):
+        self.vertice = vertice
+        self.proximo = proximo
+
+
+class FilaGrafo:
+    """Fila FIFO própria para percorrer o grafo."""
+
+    def __init__(self):
+        self.inicio = None
+        self.fim = None
+
+    def esta_vazia(self):
+        return self.inicio is None
+
+    def enfileirar(self, vertice):
+        novo = NoFila(vertice)
+
+        if self.inicio is None:
+            self.inicio = novo
+            self.fim = novo
+        else:
+            self.fim.proximo = novo
+            self.fim = novo
+
+    def desenfileirar(self):
+        if self.esta_vazia():
+            return None
+
+        vertice = self.inicio.vertice
+        self.inicio = self.inicio.proximo
+
+        if self.inicio is None:
+            self.fim = None
+
+        return vertice
+
+
+class NoPilha:
+    """Nó da pilha utilizada na reconstrução do caminho."""
+
+    def __init__(self, dado, proximo=None):
+        self.dado = dado
+        self.proximo = proximo
+
+
+class PilhaGrafo:
+    """Pilha LIFO própria para reconstruir caminhos."""
+
+    def __init__(self):
+        self.topo = None
+
+    def esta_vazia(self):
+        return self.topo is None
+
+    def empilhar(self, dado):
+        self.topo = NoPilha(dado, self.topo)
+
+    def desempilhar(self):
+        if self.esta_vazia():
+            return None
+
+        dado = self.topo.dado
+        self.topo = self.topo.proximo
+
+        return dado
+
+
 class Grafo:
     """
-    Grafo não direcionado com lista de adjacência própria.
-    BFS: caminho / unidade (bairro) mais próxima.
-    DFS: verificação de alcance.
-
-    Pré: vértices comparáveis (ex.: str de bairro).
-    Pós: BFS retorna lista do caminho ou []; DFS retorna bool.
+    Grafo não direcionado implementado com listas de adjacência
+    encadeadas.
     """
 
     def __init__(self):
-        self._adj = {}  # vertice -> lista de (vizinho, peso)
+        self._inicio = None
+        self._quantidade = 0
 
-    def adicionar_vertice(self, v):
-        if v not in self._adj:
-            self._adj[v] = []
+    def _buscar_vertice(self, valor):
+        atual = self._inicio
 
-    def adicionar_aresta(self, u, v, peso: float = 1.0):
-        self.adicionar_vertice(u)
-        self.adicionar_vertice(v)
-        # evita aresta duplicada u-v
-        for viz, _ in self._adj[u]:
-            if viz == v:
-                return
-        self._adj[u].append((v, peso))
-        self._adj[v].append((u, peso))
+        while atual is not None:
+            if atual.valor == valor:
+                return atual
+
+            atual = atual.proximo
+
+        return None
+
+    def adicionar_vertice(self, valor):
+        """Adiciona um vértice caso ele ainda não exista."""
+
+        if self._buscar_vertice(valor) is not None:
+            return False
+
+        novo = NoVertice(valor)
+
+        if self._inicio is None:
+            self._inicio = novo
+        else:
+            atual = self._inicio
+
+            while atual.proximo is not None:
+                atual = atual.proximo
+
+            atual.proximo = novo
+
+        self._quantidade += 1
+        return True
+
+    def _adicionar_adjacencia(self, origem, destino, peso):
+        nova = NoAresta(destino, peso)
+
+        if origem.arestas is None:
+            origem.arestas = nova
+        else:
+            atual = origem.arestas
+
+            while atual.proximo is not None:
+                atual = atual.proximo
+
+            atual.proximo = nova
+
+    def adicionar_aresta(self, u, v, peso=1.0):
+        """Cria uma aresta não direcionada entre dois vértices."""
+
+        origem = self._buscar_vertice(u)
+
+        if origem is None:
+            self.adicionar_vertice(u)
+            origem = self._buscar_vertice(u)
+
+        destino = self._buscar_vertice(v)
+
+        if destino is None:
+            self.adicionar_vertice(v)
+            destino = self._buscar_vertice(v)
+
+        atual = origem.arestas
+
+        while atual is not None:
+            if atual.destino is destino:
+                return False
+
+            atual = atual.proximo
+
+        self._adicionar_adjacencia(origem, destino, peso)
+
+        if origem is not destino:
+            self._adicionar_adjacencia(destino, origem, peso)
+
+        return True
 
     def vertices(self):
-        return list(self._adj.keys())
+        """Retorna os vértices na ordem de cadastro."""
 
-    def vizinhos(self, v):
-        if v not in self._adj:
-            return []
-        return list(self._adj[v])
+        resultado = SequenciaGrafo()
+        atual = self._inicio
+
+        while atual is not None:
+            resultado.adicionar(atual.valor)
+            atual = atual.proximo
+
+        return resultado
+
+    def vizinhos(self, valor):
+        """Retorna os vizinhos e os pesos de suas arestas."""
+
+        resultado = SequenciaGrafo()
+        vertice = self._buscar_vertice(valor)
+
+        if vertice is None:
+            return resultado
+
+        aresta = vertice.arestas
+
+        while aresta is not None:
+            resultado.adicionar(
+                (aresta.destino.valor, aresta.peso)
+            )
+            aresta = aresta.proximo
+
+        return resultado
+
+    def _reiniciar_visitas(self):
+        atual = self._inicio
+
+        while atual is not None:
+            atual.visitado = False
+            atual.anterior = None
+            atual = atual.proximo
+
+    def _reconstruir_caminho(self, destino):
+        """Reconstrói o caminho encontrado pela BFS."""
+
+        pilha = PilhaGrafo()
+        resultado = SequenciaGrafo()
+        atual = destino
+
+        while atual is not None:
+            pilha.empilhar(atual.valor)
+            atual = atual.anterior
+
+        while not pilha.esta_vazia():
+            resultado.adicionar(pilha.desempilhar())
+
+        return resultado
 
     def bfs(self, origem, destino=None):
         """
-        BFS a partir de origem.
-        Se destino for dado, retorna o caminho (lista de vértices) ou [].
-        Se destino for None, retorna a ordem de visita.
-        """
-        if origem not in self._adj:
-            return []
-        visitado = {origem: True}
-        anterior = {origem: None}
-        fila = [origem]  # fila manual (índice início)
-        inicio = 0
-        ordem = []
+        Busca em largura.
 
-        while inicio < len(fila):
-            atual = fila[inicio]
-            inicio += 1
-            ordem.append(atual)
-            if destino is not None and atual == destino:
-                break
-            for viz, _ in self._adj[atual]:
-                if viz not in visitado:
-                    visitado[viz] = True
-                    anterior[viz] = atual
-                    fila.append(viz)
+        Sem destino: retorna a ordem de visita.
+        Com destino: retorna o caminho com menos arestas.
+        """
+
+        resultado = SequenciaGrafo()
+        vertice_origem = self._buscar_vertice(origem)
+
+        if vertice_origem is None:
+            return resultado
+
+        self._reiniciar_visitas()
+
+        fila = FilaGrafo()
+        vertice_origem.visitado = True
+        fila.enfileirar(vertice_origem)
+
+        while not fila.esta_vazia():
+            atual = fila.desenfileirar()
+            resultado.adicionar(atual.valor)
+
+            if destino is not None and atual.valor == destino:
+                return self._reconstruir_caminho(atual)
+
+            aresta = atual.arestas
+
+            while aresta is not None:
+                vizinho = aresta.destino
+
+                if not vizinho.visitado:
+                    vizinho.visitado = True
+                    vizinho.anterior = atual
+                    fila.enfileirar(vizinho)
+
+                aresta = aresta.proximo
 
         if destino is None:
-            return ordem
-        if destino not in anterior and destino != origem:
-            return []
-        # reconstrói caminho
-        caminho = []
-        atual = destino
-        while atual is not None:
-            caminho.append(atual)
-            atual = anterior.get(atual)
-        caminho.reverse()
-        if not caminho or caminho[0] != origem:
-            return []
-        return caminho
+            return resultado
+
+        return SequenciaGrafo()
+
+    def _visitar_dfs(self, vertice, destino, ordem):
+        """Executa recursivamente a busca em profundidade."""
+
+        vertice.visitado = True
+        ordem.adicionar(vertice.valor)
+
+        if destino is not None and vertice.valor == destino:
+            return True
+
+        aresta = vertice.arestas
+
+        while aresta is not None:
+            vizinho = aresta.destino
+
+            if not vizinho.visitado:
+                encontrou = self._visitar_dfs(
+                    vizinho, destino, ordem
+                )
+
+                if encontrou:
+                    return True
+
+            aresta = aresta.proximo
+
+        return False
 
     def dfs(self, origem, destino=None):
         """
-        DFS a partir de origem.
-        Se destino for dado, retorna True se destino é alcançável.
-        Se destino for None, retorna a ordem de visita.
-        """
-        if origem not in self._adj:
-            return [] if destino is None else False
-        visitado = {}
-        ordem = []
+        Busca em profundidade.
 
-        def _dfs(v):
-            visitado[v] = True
-            ordem.append(v)
-            if destino is not None and v == destino:
-                return True
-            for viz, _ in self._adj[v]:
-                if viz not in visitado:
-                    if _dfs(viz):
-                        return True
+        Sem destino: retorna a ordem de visita.
+        Com destino: retorna True ou False.
+        """
+
+        vertice_origem = self._buscar_vertice(origem)
+
+        if vertice_origem is None:
+            if destino is None:
+                return SequenciaGrafo()
+
             return False
 
-        alcançou = _dfs(origem)
+        self._reiniciar_visitas()
+        ordem = SequenciaGrafo()
+
+        encontrou = self._visitar_dfs(
+            vertice_origem, destino, ordem
+        )
+
         if destino is None:
             return ordem
-        return alcançou
+
+        return encontrou
 
     def caminho_mais_proximo(self, origem, destino):
-        """Atalho semântico: BFS para caminho mais curto em arestas."""
+        """Atalho para encontrar caminho utilizando BFS."""
+
         return self.bfs(origem, destino)
