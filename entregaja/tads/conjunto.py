@@ -29,10 +29,9 @@ class Conjunto:
     def remover(self, elemento):
         for i, e in enumerate(self._dados):
             if e == elemento:
-                # remove sem list.remove: desloca
                 for j in range(i, len(self._dados) - 1):
                     self._dados[j] = self._dados[j + 1]
-                self._dados.pop()  # só no final do deslocamento; alternativa manual:
+                self._dados = self._dados[:-1]
                 return True
         return False
 
