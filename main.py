@@ -277,7 +277,6 @@ def main():
                     print(f"  #{p.id} | {p.status} | {p.prioridade}")
 
             elif op == "11":
-                print("TESTE: NOVA OPÇÃO 11 ESTÁ SENDO EXECUTADA")
                 origem_digitada = input("Bairro origem: ").strip()
                 destino_digitado = input("Bairro destino: ").strip()
 
