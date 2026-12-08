@@ -9,6 +9,8 @@ from .fila_prioridade import Fila, FilaPrioridade
 from .matriz_distancias import MatrizDistancias
 from .arvore_bst import NoBST, ArvoreBST
 from .tabela_hash import TabelaHash
+from .grafo import Grafo
+from .conjunto import Conjunto
 
 __all__ = [
     "VetorRegistros",
@@ -24,4 +26,6 @@ __all__ = [
     "NoBST",
     "ArvoreBST",
     "TabelaHash",
+    "Grafo",
+    "Conjunto",
 ]
