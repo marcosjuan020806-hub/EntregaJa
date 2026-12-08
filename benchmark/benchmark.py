@@ -1,16 +1,36 @@
+
 """
-Benchmark de ordenação e buscas + demonstração de desbalanceamento da BST.
-Uso:
-  python benchmark/benchmark.py
-Para a entrega, use tamanhos (1000, 10000, 50000).
+Benchmark de ordenação, buscas e desbalanceamento da BST.
+
+Execução completa:
+    python benchmark/benchmark.py
+
+Execução reduzida para testes:
+    python benchmark/benchmark.py --rapido
+
+A execução completa utiliza:
+    1.000, 10.000 e 50.000 elementos.
+
+Os resultados são salvos em:
+    benchmark/resultados_ordenacao.csv
+    benchmark/grafico_aleatorio.png
+    benchmark/grafico_ordenado.png
+    benchmark/grafico_inverso.png
 """
 
+import csv
 import random
 import time
 import sys
 import os
+import argparse
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+RAIZ_PROJETO = os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__))
+)
+
+sys.path.insert(0, RAIZ_PROJETO)
 
 from algoritmos.ordenacao import (
     bubble_sort,
@@ -19,19 +39,181 @@ from algoritmos.ordenacao import (
     quick_sort,
     merge_sort,
 )
-from algoritmos.busca import busca_sequencial, busca_binaria
+
+from algoritmos.busca import (
+    busca_sequencial,
+    busca_binaria,
+)
+
 from entregaja.tads.arvore_bst import ArvoreBST
 from entregaja.tads.tabela_hash import TabelaHash
 
 
+PASTA_BENCHMARK = os.path.dirname(os.path.abspath(__file__))
+
+
 def medir(fn, dados, key=lambda x: x):
+    """
+    Mede o tempo de execução de um algoritmo.
+
+    A cópia dos dados é preparada antes da medição.
+    Retorna o tempo e o resultado produzido.
+    """
+
     copia = list(dados)
-    t0 = time.perf_counter()
-    fn(copia, key=key)
-    return time.perf_counter() - t0
+
+    inicio = time.perf_counter()
+    resultado = fn(copia, key=key)
+    fim = time.perf_counter()
+
+    return fim - inicio, resultado
+
+
+def criar_cenarios(tamanho):
+    """
+    Cria três conjuntos de dados:
+    - aleatório;
+    - ordenado;
+    - ordem inversa.
+    """
+
+    ordenado = list(range(tamanho))
+
+    aleatorio = ordenado[:]
+    random.shuffle(aleatorio)
+
+    inverso = list(range(tamanho - 1, -1, -1))
+
+    return {
+        "aleatorio": aleatorio,
+        "ordenado": ordenado,
+        "inverso": inverso,
+    }
+
+
+def resultado_ordenado(resultado):
+    """Confere se os valores retornados estão em ordem crescente."""
+
+    for i in range(1, len(resultado)):
+        if resultado[i - 1] > resultado[i]:
+            return False
+
+    return True
+
+
+def salvar_csv(resultados):
+    """Salva os resultados completos em um arquivo CSV."""
+
+    caminho = os.path.join(
+        PASTA_BENCHMARK,
+        "resultados_ordenacao.csv"
+    )
+
+    with open(caminho, "w", newline="", encoding="utf-8") as arquivo:
+        escritor = csv.writer(arquivo)
+
+        escritor.writerow([
+            "Algoritmo",
+            "Quantidade",
+            "Cenario",
+            "Tempo_segundos"
+        ])
+
+        for resultado in resultados:
+            escritor.writerow([
+                resultado["algoritmo"],
+                resultado["quantidade"],
+                resultado["cenario"],
+                f'{resultado["tempo"]:.8f}'
+            ])
+
+    print(f"\nCSV salvo em: {caminho}")
+
+
+def gerar_graficos(resultados):
+    """
+    Gera um gráfico para cada cenário de ordenação.
+
+    Requer matplotlib instalado no ambiente Python.
+    """
+
+    try:
+        import matplotlib.pyplot as plt
+
+    except ImportError:
+        print(
+            "\nERRO: matplotlib não está instalado."
+            "\nInstale com: python -m pip install matplotlib"
+        )
+        return
+
+    cenarios = (
+        "aleatorio",
+        "ordenado",
+        "inverso"
+    )
+
+    algoritmos = (
+        "Bubble",
+        "Selection",
+        "Insertion",
+        "Quick",
+        "Merge"
+    )
+
+    for cenario in cenarios:
+        plt.figure(figsize=(10, 6))
+
+        for algoritmo in algoritmos:
+            pontos_x = []
+            pontos_y = []
+
+            for resultado in resultados:
+                if (
+                    resultado["algoritmo"] == algoritmo
+                    and resultado["cenario"] == cenario
+                ):
+                    pontos_x.append(resultado["quantidade"])
+                    pontos_y.append(resultado["tempo"])
+
+            if pontos_x:
+                plt.plot(
+                    pontos_x,
+                    pontos_y,
+                    marker="o",
+                    label=algoritmo
+                )
+
+        plt.title(
+            f"Desempenho dos algoritmos - {cenario}"
+        )
+
+        plt.xlabel("Quantidade de elementos")
+        plt.ylabel("Tempo (segundos)")
+
+        plt.xscale("log")
+        plt.yscale("log")
+
+        plt.legend()
+        plt.grid(True)
+
+        nome_arquivo = f"grafico_{cenario}.png"
+
+        caminho = os.path.join(
+            PASTA_BENCHMARK,
+            nome_arquivo
+        )
+
+        plt.tight_layout()
+        plt.savefig(caminho, dpi=150)
+        plt.close()
+
+        print(f"Gráfico salvo em: {caminho}")
 
 
 def rodar_ordenacao(tamanhos=(1000, 10000, 50000)):
+    """Executa os cinco algoritmos nos três cenários."""
+
     algoritmos = [
         ("Bubble", bubble_sort),
         ("Selection", selection_sort),
@@ -39,111 +221,221 @@ def rodar_ordenacao(tamanhos=(1000, 10000, 50000)):
         ("Quick", quick_sort),
         ("Merge", merge_sort),
     ]
-    # Bubble/Selection/Insertion ficam lentos em 50k — opcional pular
-    pesados = {"Bubble", "Selection", "Insertion"}
-
-    print("\n=== BENCHMARK ORDENAÇÃO (segundos) ===")
-    print(f"{'Alg':12s} {'N':>8s} {'aleatorio':>12s} {'ordenado':>12s} {'inverso':>12s}")
 
     resultados = []
-    for n in tamanhos:
-        base = list(range(n))
-        cenarios = {
-            "aleatorio": base[:],
-            "ordenado": sorted(base),
-            "inverso": sorted(base, reverse=True),
-        }
-        random.shuffle(cenarios["aleatorio"])
 
-        for nome, fn in algoritmos:
-            if n >= 50000 and nome in pesados:
-                print(f"{nome:12s} {n:8d} {'(pulado)':>12s} {'(pulado)':>12s} {'(pulado)':>12s}")
-                continue
+    print("\n=== BENCHMARK DE ORDENAÇÃO ===")
+    print("Todos os cinco algoritmos serão executados.")
+    print("Os tempos são apresentados em segundos.\n")
+
+    for tamanho in tamanhos:
+        print(f"\nQuantidade de elementos: {tamanho}")
+
+        cenarios = criar_cenarios(tamanho)
+
+        for nome, funcao in algoritmos:
+            print(f"\nAlgoritmo: {nome}")
+
+            for nome_cenario, dados in cenarios.items():
+                tempo, resultado = medir(funcao, dados)
+
+                if not resultado_ordenado(resultado):
+                    raise RuntimeError(
+                        f"{nome} produziu resultado incorreto "
+                        f"no cenário {nome_cenario}, N={tamanho}."
+                    )
+
+                registro = {
+                    "algoritmo": nome,
+                    "quantidade": tamanho,
+                    "cenario": nome_cenario,
+                    "tempo": tempo,
+                }
+
+                resultados.append(registro)
+
+                print(
+                    f"  {nome_cenario:12s}: "
+                    f"{tempo:.6f} segundos"
+                )
+
+    print("\n=== RESUMO DOS RESULTADOS ===")
+
+    print(
+        f"{'Algoritmo':12s} "
+        f"{'N':>8s} "
+        f"{'Aleatório':>14s} "
+        f"{'Ordenado':>14s} "
+        f"{'Inverso':>14s}"
+    )
+
+    for tamanho in tamanhos:
+        for nome, _ in algoritmos:
             tempos = {}
-            for cnome, dados in cenarios.items():
-                tempos[cnome] = medir(fn, dados)
+
+            for resultado in resultados:
+                if (
+                    resultado["quantidade"] == tamanho
+                    and resultado["algoritmo"] == nome
+                ):
+                    tempos[resultado["cenario"]] = (
+                        resultado["tempo"]
+                    )
+
             print(
-                f"{nome:12s} {n:8d} "
-                f"{tempos['aleatorio']:12.4f} "
-                f"{tempos['ordenado']:12.4f} "
-                f"{tempos['inverso']:12.4f}"
+                f"{nome:12s} "
+                f"{tamanho:8d} "
+                f"{tempos['aleatorio']:14.6f} "
+                f"{tempos['ordenado']:14.6f} "
+                f"{tempos['inverso']:14.6f}"
             )
-            resultados.append((nome, n, tempos))
+
+    salvar_csv(resultados)
+    gerar_graficos(resultados)
+
     return resultados
 
 
 def rodar_buscas(n=10000):
-    print("\n=== BENCHMARK BUSCAS ===")
+    """Compara busca sequencial, binária, BST e tabela hash."""
+
+    print("\n=== BENCHMARK DE BUSCAS ===")
+
     dados = list(range(n))
     random.shuffle(dados)
+
     alvo = dados[n // 3]
 
-    t0 = time.perf_counter()
+    inicio = time.perf_counter()
     busca_sequencial(dados, alvo)
-    t_seq = time.perf_counter() - t0
+    tempo_sequencial = time.perf_counter() - inicio
 
-    ordenados = sorted(dados)
-    t0 = time.perf_counter()
+    ordenados = list(range(n))
+
+    inicio = time.perf_counter()
     busca_binaria(ordenados, alvo)
-    t_bin = time.perf_counter() - t0
+    tempo_binaria = time.perf_counter() - inicio
 
     bst = ArvoreBST()
-    for x in dados:
-        bst.inserir(x, chave=x)
-    t0 = time.perf_counter()
+
+    for valor in dados:
+        bst.inserir(valor, chave=valor)
+
+    inicio = time.perf_counter()
     bst.buscar(alvo)
-    t_bst = time.perf_counter() - t0
+    tempo_bst = time.perf_counter() - inicio
 
-    h = TabelaHash(capacidade=max(97, n // 2 * 2 + 1))
-    for x in dados:
-        h.inserir(x, x)
-    t0 = time.perf_counter()
-    h.buscar(alvo)
-    t_hash = time.perf_counter() - t0
+    tabela = TabelaHash(
+        capacidade=max(97, n // 2 * 2 + 1)
+    )
 
-    print(f"N = {n}")
-    print(f"  Sequencial : {t_seq:.6f} s")
-    print(f"  Binária    : {t_bin:.6f} s")
-    print(f"  BST        : {t_bst:.6f} s")
-    print(f"  Hash       : {t_hash:.6f} s")
+    for valor in dados:
+        tabela.inserir(valor, valor)
+
+    inicio = time.perf_counter()
+    tabela.buscar(alvo)
+    tempo_hash = time.perf_counter() - inicio
+
+    print(f"\nQuantidade de elementos: {n}")
+
+    print(f"  Sequencial: {tempo_sequencial:.8f} s")
+    print(f"  Binária:    {tempo_binaria:.8f} s")
+    print(f"  BST:        {tempo_bst:.8f} s")
+    print(f"  Hash:       {tempo_hash:.8f} s")
 
 
 def demonstrar_desbalanceamento_bst(n=2000):
-    print("\n=== DESBALANCEAMENTO BST ===")
-    # Inserção ordenada → degenera em lista
-    t = ArvoreBST()
-    t0 = time.perf_counter()
-    for i in range(n):
-        t.inserir(i, chave=i)
-    t_ins = time.perf_counter() - t0
-    h_ord = t.altura()
-    t0 = time.perf_counter()
-    t.buscar(n - 1)
-    t_busca_ord = time.perf_counter() - t0
+    """
+    Compara BST construída com dados ordenados e aleatórios.
 
-    # Inserção aleatória → altura ~ log n
-    t2 = ArvoreBST()
+    Mede altura, tempo de inserção e tempo de busca.
+    """
+
+    print("\n=== DESBALANCEAMENTO DA BST ===")
+
+    arvore_ordenada = ArvoreBST()
+
+    inicio = time.perf_counter()
+
+    for i in range(n):
+        arvore_ordenada.inserir(i, chave=i)
+
+    tempo_insercao_ordenada = time.perf_counter() - inicio
+
+    altura_ordenada = arvore_ordenada.altura()
+
+    inicio = time.perf_counter()
+    arvore_ordenada.buscar(n - 1)
+    tempo_busca_ordenada = time.perf_counter() - inicio
+
+    arvore_aleatoria = ArvoreBST()
+
     dados = list(range(n))
     random.shuffle(dados)
-    t0 = time.perf_counter()
-    for i in dados:
-        t2.inserir(i, chave=i)
-    t_ins2 = time.perf_counter() - t0
-    h_rnd = t2.altura()
-    t0 = time.perf_counter()
-    t2.buscar(n - 1)
-    t_busca_rnd = time.perf_counter() - t0
 
-    print(f"N = {n}")
-    print(f"  Ordenado : altura={h_ord:4d}  inserir={t_ins:.4f}s  buscar={t_busca_ord:.6f}s")
-    print(f"  Aleatório: altura={h_rnd:4d}  inserir={t_ins2:.4f}s  buscar={t_busca_rnd:.6f}s")
-    print("  Conclusão: inserção ordenada degenera a BST (altura ~ n); aleatória ~ log n.")
+    inicio = time.perf_counter()
+
+    for valor in dados:
+        arvore_aleatoria.inserir(valor, chave=valor)
+
+    tempo_insercao_aleatoria = time.perf_counter() - inicio
+
+    altura_aleatoria = arvore_aleatoria.altura()
+
+    inicio = time.perf_counter()
+    arvore_aleatoria.buscar(n - 1)
+    tempo_busca_aleatoria = time.perf_counter() - inicio
+
+    print(f"\nQuantidade de elementos: {n}")
+
+    print(
+        f"Ordenada: altura={altura_ordenada} | "
+        f"inserção={tempo_insercao_ordenada:.6f}s | "
+        f"busca={tempo_busca_ordenada:.8f}s"
+    )
+
+    print(
+        f"Aleatória: altura={altura_aleatoria} | "
+        f"inserção={tempo_insercao_aleatoria:.6f}s | "
+        f"busca={tempo_busca_aleatoria:.8f}s"
+    )
+
+    print(
+        "\nConclusão: a inserção ordenada pode transformar "
+        "a BST em uma estrutura degenerada, aumentando sua altura "
+        "e o custo das operações."
+    )
+
+
+def main():
+    """Controla a execução do benchmark."""
+
+    parser = argparse.ArgumentParser(
+        description="Benchmark do projeto EntregaJá."
+    )
+
+    parser.add_argument(
+        "--rapido",
+        action="store_true",
+        help="Executa testes menores para validar o benchmark."
+    )
+
+    argumentos = parser.parse_args()
+
+    if argumentos.rapido:
+        tamanhos = (100, 500, 1000)
+        print("\nMODO RÁPIDO: tamanhos reduzidos para validação.")
+
+    else:
+        tamanhos = (1000, 10000, 50000)
+        print("\nMODO COMPLETO: todos os tamanhos exigidos.")
+
+    rodar_ordenacao(tamanhos)
+    rodar_buscas(10000)
+    demonstrar_desbalanceamento_bst(2000)
+
+    print("\nBenchmark concluído.")
 
 
 if __name__ == "__main__":
-    # Para entrega final use:
-    # rodar_ordenacao(tamanhos=(1000, 10000, 50000))
-    rodar_ordenacao(tamanhos=(1000, 5000, 10000))  # mais rápido no dia a dia
-    rodar_buscas(10000)
-    demonstrar_desbalanceamento_bst(2000)
-    print("\nBenchmark concluído.")
+    main()
