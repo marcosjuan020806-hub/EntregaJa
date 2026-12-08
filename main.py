@@ -277,33 +277,57 @@ def main():
                     print(f"  #{p.id} | {p.status} | {p.prioridade}")
 
             elif op == "11":
-                origem = input("Bairro origem: ").strip()
-                destino = input("Bairro destino: ").strip()
+                origem_digitada = input("Bairro origem: ").strip()
+                destino_digitado = input("Bairro destino: ").strip()
+
+                # Recupera os nomes oficiais dos bairros,
+                # ignorando diferenças entre maiúsculas e minúsculas.
+                origem = None
+                destino = None
+
+                for bairro in matriz.bairros:
+                    if bairro.casefold() == origem_digitada.casefold():
+                        origem = bairro
+
+                    if bairro.casefold() == destino_digitado.casefold():
+                        destino = bairro
+
+                if origem is None or destino is None:
+                    print("Bairro não encontrado na matriz de distâncias.")
+                    continue
 
                 caminho = grafo.bfs(origem, destino)
 
                 if not caminho:
                     print("Sem caminho disponível.")
+                    continue
 
-                else:
-                    print("Caminho:", " -> ".join(caminho))
+                print("Caminho:", " -> ".join(caminho))
 
-                    distancia_total = 0.0
-                    anterior = None
+                distancia_total = 0.0
 
-                    for bairro in caminho:
-                        if anterior is not None:
-                            i = matriz.bairros.index(anterior)
-                            j = matriz.bairros.index(bairro)
+                for i in range(len(caminho) - 1):
+                    origem_indice = matriz.bairros.index(caminho[i])
+                    destino_indice = matriz.bairros.index(caminho[i + 1])
 
-                            distancia_total += matriz.obter_distancia(i, j)
-
-                        anterior = bairro
-
-                    print(
-                        f"Distância total da rota: "
-                        f"{distancia_total:.1f} km"
+                    distancia = matriz.obter_distancia(
+                        origem_indice,
+                        destino_indice
                     )
+
+                    if distancia <= 0:
+                        raise ValueError(
+                            "Distância não cadastrada entre "
+                            f"{caminho[i]} e {caminho[i + 1]}."
+                        )
+
+                    distancia_total += distancia
+
+                print(
+                    f"Distância total da rota: "
+                    f"{distancia_total:.1f} km"
+                )
+
 
             elif op == "12":
                 origem = input("Origem: ").strip()
