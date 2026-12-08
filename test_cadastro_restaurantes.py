@@ -1,7 +1,7 @@
 import unittest
 
-from entregaja.aplicacao.cadastro_restaurantes import CadastroRestaurantes
-from entregaja.dominio.modelos import Restaurante
+from dominio.cadastro import CadastroRestaurantes
+from dominio.modelos import Restaurante
 
 
 class TestCadastroRestaurantes(unittest.TestCase):
