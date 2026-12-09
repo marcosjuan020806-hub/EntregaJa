@@ -1,5 +1,5 @@
 import unittest
-from dominio.pedidos import GerenciadorPedidos
+
 from entregaja.tads.pilha import Pilha
 from entregaja.tads.fila_prioridade import Fila, FilaPrioridade
 from entregaja.tads.arvore_bst import ArvoreBST
@@ -10,6 +10,8 @@ from entregaja.tads.lista_dupla import ListaDupla
 from entregaja.tads.vetor_registros import VetorRegistros
 from entregaja.tads.lista_estatica import ListaEstatica
 from entregaja.tads.grafo import Grafo
+from dominio.pedidos import GerenciadorPedidos
+from dominio.estatisticas import mediana, percentil
 
 
 class Registro:
@@ -166,9 +168,6 @@ class TestGrafo(unittest.TestCase):
         self.assertEqual(g.bfs("A", "Z"), [])
 
 
-if __name__ == "__main__":
-    unittest.main()
-    
 class TestPedidoItens(unittest.TestCase):
     def test_itens_ficam_na_lista_simples(self):
         g = GerenciadorPedidos()
@@ -190,3 +189,39 @@ class TestPedidoItens(unittest.TestCase):
         g = GerenciadorPedidos()
         self.assertIsNone(g.itens_do_pedido(99))
         self.assertFalse(g.adicionar_item(99, "x"))
+
+
+class TestEstatisticasEspera(unittest.TestCase):
+    def test_mediana(self):
+        self.assertEqual(mediana([]), 0.0)
+        self.assertEqual(mediana([5]), 5.0)
+        self.assertEqual(mediana([3, 1, 2]), 2.0)
+        self.assertEqual(mediana([4, 1, 3, 2]), 2.5)
+
+    def test_percentil(self):
+        dados = [10, 20, 30, 40, 50]
+        self.assertEqual(percentil(dados, 0), 10)
+        self.assertEqual(percentil(dados, 50), 30)
+        self.assertEqual(percentil(dados, 100), 50)
+        self.assertAlmostEqual(percentil(list(range(1, 11)), 90), 9.1)
+        self.assertEqual(percentil([], 90), 0.0)
+        with self.assertRaises(ValueError):
+            percentil(dados, 101)
+
+    def test_estatisticas_por_prioridade(self):
+        g = GerenciadorPedidos()
+        for espera in (5, 10, 30):
+            g.registrar_pedido(1, 1, ["x"], 1.0, prioridade="alta",
+                               tempo_espera_min=espera)
+        stats = g.estatisticas_espera()
+        n, media, med, p90, p95 = stats["alta"]
+        self.assertEqual(n, 3)
+        self.assertAlmostEqual(media, 15.0)
+        self.assertEqual(med, 10.0)
+        self.assertAlmostEqual(p90, 26.0)
+        self.assertEqual(stats["baixa"][0], 0)
+        self.assertEqual(stats["geral"][0], 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
