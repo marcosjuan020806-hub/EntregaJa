@@ -42,7 +42,7 @@ class Pedido:
     id: int
     cliente_id: int
     restaurante_id: int
-    itens: Tuple[str, ...]
+    itens: ListaSimples  # lista encadeada simples com os itens
     valor_total: float
     prioridade: str = "normal"
     status: str = "Pendente"
