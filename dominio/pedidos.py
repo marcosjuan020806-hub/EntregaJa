@@ -6,6 +6,7 @@ from entregaja.tads.conjunto import Conjunto
 from dominio.modelos import Pedido
 from dominio.estatisticas import mediana, percentil
 
+
 # Perfis de triagem: interseção de categorias → prioridade sugerida
 PERFIS_TRIAGEM = {
     "alta": Conjunto(["urgente", "medicamento", "hospitalar", "gelado"]),
@@ -19,7 +20,7 @@ class GerenciadorPedidos:
     Filas por prioridade, pilha de estorno, histórico (lista dupla),
     itens do pedido (lista simples) e triagem por conjuntos.
     Complementares:
-      1) tempo médio de espera por prioridade
+      1) tempo de espera por prioridade (média, mediana, p90, p95)
       2) alerta de pedidos acima do limite de espera
     """
 
@@ -58,7 +59,8 @@ class GerenciadorPedidos:
     ) -> Pedido:
         """
         Cria pedido, define prioridade (manual ou por triagem) e enfileira.
-        itens: lista/tupla de strings (vai para lista simples internamente).
+        itens: lista/tupla de strings; cada item é inserido em uma
+        ListaSimples, que fica guardada em pedido.itens.
         """
         if categorias and prioridade is None:
             prioridade = self.sugerir_prioridade(categorias)
@@ -76,7 +78,7 @@ class GerenciadorPedidos:
             id=self._proximo_id,
             cliente_id=cliente_id,
             restaurante_id=restaurante_id,
-            itens=tuple(itens),
+            itens=lista_itens,
             valor_total=valor_total,
             prioridade=prioridade,
             status="Pendente",
@@ -112,6 +114,28 @@ class GerenciadorPedidos:
         self.filas.inserir(pedido, pedido.prioridade)
         return pedido
 
+    def itens_do_pedido(self, pedido_id):
+        """Retorna os itens (na ordem de inserção) ou None se o pedido não existe."""
+        pedido = self._pedidos.get(pedido_id)
+        if pedido is None:
+            return None
+        return pedido.itens.listar()
+
+    def adicionar_item(self, pedido_id, item):
+        """Insere um item no fim da lista do pedido. False se o pedido não existe."""
+        pedido = self._pedidos.get(pedido_id)
+        if pedido is None:
+            return False
+        pedido.itens.inserir_fim(item)
+        return True
+
+    def remover_item(self, pedido_id, item):
+        """Remove a 1ª ocorrência do item. False se o pedido ou o item não existem."""
+        pedido = self._pedidos.get(pedido_id)
+        if pedido is None:
+            return False
+        return pedido.itens.remover(item)
+
     def listar_fila(self):
         return self.filas.listar()
 
@@ -126,7 +150,7 @@ class GerenciadorPedidos:
         dados = self.historico.listar()
         return list(reversed(dados))
 
-    # ----- Complementar 1: tempo médio de espera por prioridade -----
+    # ----- Complementar 1: tempo de espera por prioridade -----
 
     def tempo_medio_por_prioridade(self):
         """
@@ -160,6 +184,7 @@ class GerenciadorPedidos:
             total_n += n
         resultado["geral"] = (total_soma / total_n if total_n else 0.0, total_n)
         return resultado
+
     def estatisticas_espera(self):
         """
         Retorna dict: prioridade -> (n, media, mediana, p90, p95).
@@ -188,6 +213,7 @@ class GerenciadorPedidos:
                 percentil(valores, 95),
             )
         return resultado
+
     # ----- Complementar 2: alerta acima do limite -----
 
     def pedidos_acima_do_limite(self, limite_minutos: int = 15):
