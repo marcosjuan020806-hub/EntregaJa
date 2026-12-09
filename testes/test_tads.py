@@ -168,3 +168,25 @@ class TestGrafo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    
+class TestPedidoItens(unittest.TestCase):
+    def test_itens_ficam_na_lista_simples(self):
+        g = GerenciadorPedidos()
+        p = g.registrar_pedido(1, 1, ["pizza", "suco"], 50.0)
+        self.assertIsInstance(p.itens, ListaSimples)
+        self.assertEqual(p.itens.listar(), ("pizza", "suco"))
+        self.assertEqual(p.itens.quantidade(), 2)
+
+    def test_adicionar_e_remover_item(self):
+        g = GerenciadorPedidos()
+        p = g.registrar_pedido(1, 1, ["pizza"], 40.0)
+        self.assertTrue(g.adicionar_item(p.id, "agua"))
+        self.assertEqual(g.itens_do_pedido(p.id), ("pizza", "agua"))
+        self.assertTrue(g.remover_item(p.id, "pizza"))
+        self.assertEqual(g.itens_do_pedido(p.id), ("agua",))
+        self.assertFalse(g.remover_item(p.id, "inexistente"))
+
+    def test_pedido_inexistente(self):
+        g = GerenciadorPedidos()
+        self.assertIsNone(g.itens_do_pedido(99))
+        self.assertFalse(g.adicionar_item(99, "x"))
