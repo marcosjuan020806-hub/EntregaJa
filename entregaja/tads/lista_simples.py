@@ -171,7 +171,9 @@ class ListaSimples:
             atual = atual.proximo
 
         return ResultadoLista(resultado)
-
+    def __repr__(self):
+        return f"ListaSimples{self.listar()!r}"
+        
     def limpar(self):
         """Desconecta todos os nós e zera o tamanho."""
         atual = self.inicio
