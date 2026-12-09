@@ -139,7 +139,7 @@ def menu():
 14) Busca sequencial / binária (demo)
 15) Slots de entregadores (lista estática)
 16) Carregar dados de demonstração
-17) Relatório: tempo médio de espera por prioridade
+17) Relatório: tempo de espera (média, mediana, p90, p95)
 18) Alerta: pedidos acima do limite de espera
  0) Sair
 """
@@ -251,6 +251,7 @@ def main():
                         f"{p.itens.quantidade()} item(ns): "
                         f"{', '.join(p.itens.listar())}"
                     )
+
             elif op == "8":
                 p = pedidos.atender_proximo()
                 print(
@@ -427,18 +428,19 @@ def main():
                 print("Demo carregada.")
 
             elif op == "17":
-                medias = pedidos.tempo_medio_por_prioridade()
+                stats = pedidos.estatisticas_espera()
 
                 print(
-                    "=== Tempo médio de espera por prioridade ==="
+                    "=== Tempo de espera por prioridade ==="
                 )
 
                 for pri in ("alta", "normal", "baixa", "geral"):
-                    media, n = medias[pri]
+                    n, media, med, p90, p95 = stats[pri]
 
                     print(
-                        f"  {pri:8s} média = {media:6.1f} min "
-                        f" ({n} pedido(s))"
+                        f"  {pri:8s} n={n:3d} | média={media:6.1f} | "
+                        f"mediana={med:6.1f} | p90={p90:6.1f} | "
+                        f"p95={p95:6.1f} min"
                     )
 
             elif op == "18":
