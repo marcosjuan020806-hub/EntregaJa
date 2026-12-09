@@ -4,7 +4,7 @@ from entregaja.tads.lista_dupla import ListaDupla
 from entregaja.tads.lista_simples import ListaSimples
 from entregaja.tads.conjunto import Conjunto
 from dominio.modelos import Pedido
-
+from dominio.estatisticas import mediana, percentil
 
 # Perfis de triagem: interseção de categorias → prioridade sugerida
 PERFIS_TRIAGEM = {
@@ -160,7 +160,34 @@ class GerenciadorPedidos:
             total_n += n
         resultado["geral"] = (total_soma / total_n if total_n else 0.0, total_n)
         return resultado
+    def estatisticas_espera(self):
+        """
+        Retorna dict: prioridade -> (n, media, mediana, p90, p95).
+        Inclui as chaves "alta", "normal", "baixa" e "geral".
+        Considera pedidos na fila + já atendidos (histórico).
+        """
+        esperas = {"alta": [], "normal": [], "baixa": [], "geral": []}
 
+        for p in self.filas.listar():
+            esperas[p.prioridade].append(p.tempo_espera_min)
+            esperas["geral"].append(p.tempo_espera_min)
+
+        for p in self.historico.listar():
+            esperas[p.prioridade].append(p.tempo_espera_min)
+            esperas["geral"].append(p.tempo_espera_min)
+
+        resultado = {}
+        for chave, valores in esperas.items():
+            n = len(valores)
+            media = sum(valores) / n if n else 0.0
+            resultado[chave] = (
+                n,
+                media,
+                mediana(valores),
+                percentil(valores, 90),
+                percentil(valores, 95),
+            )
+        return resultado
     # ----- Complementar 2: alerta acima do limite -----
 
     def pedidos_acima_do_limite(self, limite_minutos: int = 15):
@@ -173,11 +200,15 @@ class GerenciadorPedidos:
 
     def relatorio_espera(self, limite_minutos: int = 15):
         """Imprime as duas complementares (útil no menu)."""
-        print("=== Tempo médio de espera por prioridade ===")
+        print("=== Tempo de espera por prioridade ===")
         medias = self.tempo_medio_por_prioridade()
+        stats = self.estatisticas_espera()
         for pri in ("alta", "normal", "baixa", "geral"):
-            media, n = medias[pri]
-            print(f"  {pri:8s} média = {media:6.1f} min  ({n} pedido(s))")
+            n, media, med, p90, p95 = stats[pri]
+            print(
+                f"  {pri:8s} n={n:3d} | média={media:6.1f} | "
+                f"mediana={med:6.1f} | p90={p90:6.1f} | p95={p95:6.1f} min"
+            )
 
         print(f"\n=== Pedidos com espera > {limite_minutos} min ===")
         alertas = self.pedidos_acima_do_limite(limite_minutos)
