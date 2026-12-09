@@ -16,6 +16,8 @@ Os resultados são salvos em:
     benchmark/grafico_aleatorio.png
     benchmark/grafico_ordenado.png
     benchmark/grafico_inverso.png
+    benchmark/resultados_buscas.csv
+    benchmark/grafico_buscas.png
 """
 
 import csv
@@ -143,7 +145,7 @@ def gerar_graficos(resultados):
     except ImportError:
         print(
             "\nERRO: matplotlib não está instalado."
-            "\nInstale com: python -m pip install matplotlib"
+            "\nInstale com: python -m pip install -r requirements.txt"
         )
         return
 
@@ -296,52 +298,143 @@ def rodar_ordenacao(tamanhos=(1000, 10000, 50000)):
     return resultados
 
 
-def rodar_buscas(n=10000):
-    """Compara busca sequencial, binária, BST e tabela hash."""
+def salvar_csv_buscas(resultados):
+    """Salva os resultados das buscas em CSV."""
+
+    caminho = os.path.join(PASTA_BENCHMARK, "resultados_buscas.csv")
+
+    with open(caminho, "w", newline="", encoding="utf-8") as arquivo:
+        escritor = csv.writer(arquivo)
+
+        escritor.writerow([
+            "Metodo",
+            "Quantidade",
+            "Repeticoes",
+            "Tempo_medio_segundos"
+        ])
+
+        for r in resultados:
+            escritor.writerow([
+                r["metodo"],
+                r["quantidade"],
+                r["repeticoes"],
+                f'{r["tempo_medio"]:.10f}'
+            ])
+
+    print(f"\nCSV salvo em: {caminho}")
+
+
+def gerar_grafico_buscas(resultados):
+    """Gera o gráfico comparando os quatro métodos de busca."""
+
+    try:
+        import matplotlib.pyplot as plt
+
+    except ImportError:
+        print(
+            "\nERRO: matplotlib não está instalado."
+            "\nInstale com: python -m pip install -r requirements.txt"
+        )
+        return
+
+    metodos = ("Sequencial", "Binaria", "BST", "Hash")
+
+    plt.figure(figsize=(10, 6))
+
+    for metodo in metodos:
+        pontos_x = []
+        pontos_y = []
+
+        for r in resultados:
+            if r["metodo"] == metodo:
+                pontos_x.append(r["quantidade"])
+                pontos_y.append(r["tempo_medio"])
+
+        if pontos_x:
+            plt.plot(pontos_x, pontos_y, marker="o", label=metodo)
+
+    plt.title("Tempo médio por busca")
+    plt.xlabel("Quantidade de elementos")
+    plt.ylabel("Tempo médio por busca (segundos)")
+    plt.xscale("log")
+    plt.yscale("log")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+
+    caminho = os.path.join(PASTA_BENCHMARK, "grafico_buscas.png")
+    plt.savefig(caminho, dpi=150)
+    plt.close()
+
+    print(f"Gráfico salvo em: {caminho}")
+
+
+def rodar_buscas(tamanhos=(1000, 10000, 50000), repeticoes=200):
+    """
+    Compara busca sequencial, binária, BST e tabela hash.
+
+    Para cada tamanho, sorteia 'repeticoes' alvos existentes e mede
+    o tempo médio por busca (uma única busca é rápida demais e gera
+    medições ruidosas). A construção das estruturas e a ordenação
+    prévia da busca binária não entram na medição.
+    """
 
     print("\n=== BENCHMARK DE BUSCAS ===")
+    print(f"Tempo médio de {repeticoes} buscas por método.\n")
 
-    dados = list(range(n))
-    random.shuffle(dados)
+    resultados = []
 
-    alvo = dados[n // 3]
+    for n in tamanhos:
+        dados = list(range(n))
+        random.shuffle(dados)
 
-    inicio = time.perf_counter()
-    busca_sequencial(dados, alvo)
-    tempo_sequencial = time.perf_counter() - inicio
+        ordenados = list(range(n))
 
-    ordenados = list(range(n))
+        bst = ArvoreBST()
+        for valor in dados:
+            bst.inserir(valor, chave=valor)
 
-    inicio = time.perf_counter()
-    busca_binaria(ordenados, alvo)
-    tempo_binaria = time.perf_counter() - inicio
+        tabela = TabelaHash(capacidade=max(97, n // 2 * 2 + 1))
+        for valor in dados:
+            tabela.inserir(valor, valor)
 
-    bst = ArvoreBST()
+        alvos = [random.randrange(n) for _ in range(repeticoes)]
 
-    for valor in dados:
-        bst.inserir(valor, chave=valor)
+        metodos = (
+            ("Sequencial", lambda a: busca_sequencial(dados, a)),
+            ("Binaria", lambda a: busca_binaria(ordenados, a)),
+            ("BST", bst.buscar),
+            ("Hash", tabela.buscar),
+        )
 
-    inicio = time.perf_counter()
-    bst.buscar(alvo)
-    tempo_bst = time.perf_counter() - inicio
+        print(f"Quantidade de elementos: {n}")
 
-    tabela = TabelaHash(
-        capacidade=max(97, n // 2 * 2 + 1)
-    )
+        for nome, buscar in metodos:
+            inicio = time.perf_counter()
 
-    for valor in dados:
-        tabela.inserir(valor, valor)
+            for alvo in alvos:
+                if buscar(alvo) is None:
+                    raise RuntimeError(
+                        f"{nome} não encontrou {alvo} (N={n})."
+                    )
 
-    inicio = time.perf_counter()
-    tabela.buscar(alvo)
-    tempo_hash = time.perf_counter() - inicio
+            tempo_medio = (time.perf_counter() - inicio) / repeticoes
 
-    print(f"\nQuantidade de elementos: {n}")
+            resultados.append({
+                "metodo": nome,
+                "quantidade": n,
+                "repeticoes": repeticoes,
+                "tempo_medio": tempo_medio,
+            })
 
-    print(f"  Sequencial: {tempo_sequencial:.8f} s")
-    print(f"  Binária:    {tempo_binaria:.8f} s")
-    print(f"  BST:        {tempo_bst:.8f} s")
-    print(f"  Hash:       {tempo_hash:.8f} s")
+            print(f"  {nome:11s}: {tempo_medio:.10f} s/busca")
+
+        print()
+
+    salvar_csv_buscas(resultados)
+    gerar_grafico_buscas(resultados)
+
+    return resultados
 
 
 def demonstrar_desbalanceamento_bst(n=2000):
@@ -422,6 +515,8 @@ def main():
 
     argumentos = parser.parse_args()
 
+    random.seed(42)  # resultados reprodutíveis
+
     if argumentos.rapido:
         tamanhos = (100, 500, 1000)
         print("\nMODO RÁPIDO: tamanhos reduzidos para validação.")
@@ -431,7 +526,7 @@ def main():
         print("\nMODO COMPLETO: todos os tamanhos exigidos.")
 
     rodar_ordenacao(tamanhos)
-    rodar_buscas(10000)
+    rodar_buscas(tamanhos)
     demonstrar_desbalanceamento_bst(2000)
 
     print("\nBenchmark concluído.")
