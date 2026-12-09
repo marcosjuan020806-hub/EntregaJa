@@ -1,5 +1,5 @@
 import unittest
-
+from dominio.pedidos import GerenciadorPedidos
 from entregaja.tads.pilha import Pilha
 from entregaja.tads.fila_prioridade import Fila, FilaPrioridade
 from entregaja.tads.arvore_bst import ArvoreBST
