@@ -247,9 +247,10 @@ def main():
                     print(
                         f"  #{p.id} | {p.prioridade:6s} | "
                         f"espera {p.tempo_espera_min} min | "
-                        f"R$ {p.valor_total:.2f}"
+                        f"R$ {p.valor_total:.2f} | "
+                        f"{p.itens.quantidade()} item(ns): "
+                        f"{', '.join(p.itens.listar())}"
                     )
-
             elif op == "8":
                 p = pedidos.atender_proximo()
                 print(
