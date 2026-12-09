@@ -14,13 +14,14 @@ O **EntregaJá** simula o atendimento de pedidos de delivery com:
 
 - Cadastro de restaurantes (vetor de registros + índices BST e Hash)
 - Triagem automática de prioridade por interseção de conjuntos de categorias
+- Itens de cada pedido guardados em lista encadeada simples
 - Filas por nível de prioridade (alta / normal / baixa)
 - Histórico navegável nos dois sentidos (lista dupla)
 - Estorno do último atendimento (pilha)
 - Roteamento entre bairros (grafo + BFS/DFS + matriz de distâncias)
 - Slots de entregadores (lista estática de capacidade fixa)
 - Ordenação e busca com benchmark
-- Relatórios de tempo médio de espera e alertas de atraso
+- Relatórios de tempo de espera (média, mediana, p90, p95) e alertas de atraso
 
 Todos os dados são **fictícios**.
 
@@ -29,16 +30,22 @@ Todos os dados são **fictícios**.
 ## Requisitos
 
 - Python 3.10+
-- Bibliotecas padrão + `matplotlib` (apenas para o módulo de benchmark)
+- `matplotlib` (apenas para o módulo de benchmark)
 
 ```bash
-pip install matplotlib
+pip install -r requirements.txt
+```
 
 ## Como executar
-Na raiz do projeto:
-python main.py
 
-## No menu interativo:
+Na raiz do projeto:
+
+```bash
+python main.py
+```
+
+### No menu interativo
+
 | Opção | Função |
 | --- | --- |
 | 1–5 | Cadastro e busca de restaurantes |
@@ -47,18 +54,23 @@ python main.py
 | 13–14 | Demo de ordenação e buscas |
 | 15 | Slots de entregadores |
 | 16 | Carregar dados de demonstração |
-| 17–18 | Relatórios complementares (tempo médio / alertas) |
+| 17–18 | Relatórios complementares (média/mediana/percentis de espera e alertas) |
 | 0 | Sair |
+
 Para carregar um cenário pronto, escolha a opção 16.
 
-## Estrutura do Projeto
+## Estrutura do projeto
+
+```
 projeto/
 ├── main.py                      # Orquestra o menu e a execução
 ├── README.md
+├── requirements.txt
 ├── dominio/                     # Camada de aplicação / regras de negócio
 │   ├── modelos.py               # Dataclasses (Restaurante, Pedido, …)
 │   ├── cadastro.py              # Cadastro de restaurantes
-│   └── pedidos.py               # Gerenciador de pedidos e triagem
+│   ├── pedidos.py               # Gerenciador de pedidos e triagem
+│   └── estatisticas.py          # Mediana e percentis do tempo de espera
 ├── entregaja/
 │   └── tads/                    # Tipos Abstratos de Dados implementados
 │       ├── vetor_registros.py
@@ -76,17 +88,20 @@ projeto/
 │   ├── ordenacao.py             # Bubble, Selection, Insertion, Quick, Merge
 │   └── busca.py                 # Sequencial e binária
 ├── benchmark/
-│   └── benchmark.py             # Medições + gráficos
-└── testes/
-    └── test_tads.py             # Testes automatizados (unittest)
+│   └── benchmark.py             # Medições + CSV + gráficos
+├── testes/
+│   └── test_tads.py             # Testes automatizados (unittest)
+└── test_cadastro_restaurantes.py
+```
 
-## Mapeamento rápido das estruturas:
+## Mapeamento rápido das estruturas
+
 | Item da ementa | Onde aparece no sistema |
 | --- | --- |
 | Vetor de registros (1.4) | Cadastro de restaurantes |
 | Lista estática (1.5) | Slots de entregadores (capacidade 8) |
 | Matriz (1.2) | Matriz de distâncias entre bairros |
-| Lista encadeada simples | Itens de um pedido |
+| Lista encadeada simples | Itens de um pedido (`pedido.itens`) |
 | Lista dupla (2.3) | Histórico de atendimentos (ida e volta) |
 | Pilha (2.4) | Estorno do último atendimento |
 | Fila (2.4) | Filas por prioridade (alta / normal / baixa) |
@@ -98,23 +113,43 @@ projeto/
 | IA / Ciência de Dados (3.5) | Triagem por interseção de conjuntos + estatísticas de espera |
 
 ## Funcionalidades complementares implementadas
-Relatório de tempo médio de espera por prioridade (opção 17)
-Alerta de pedidos acima do limite de espera (opção 18)
+
+- Relatório de tempo de espera por prioridade: média, mediana, percentil 90 e percentil 95 (opção 17)
+- Alerta de pedidos acima do limite de espera (opção 18)
 
 ## Testes
+
+```bash
 python -m unittest testes.test_tads -v
+python -m unittest test_cadastro_restaurantes -v
+```
 
 ## Benchmark
+
 ### Execução completa (1.000 / 10.000 / 50.000 elementos)
+
+```bash
 python benchmark/benchmark.py
+```
 
 ### Modo rápido (para verificação)
+
+```bash
 python benchmark/benchmark.py --rapido
+```
 
-# Uso de ferramentas de IAO apoio de ferramentas de IA foi utilizado em apoio à escrita de documentação, organização de módulos e revisão de pré/pós-condições.
+Arquivos gerados em `benchmark/`:
 
-# Autores:
-Emanoel Cesar Guimarães Araujo
-Marcos Juan
-João Luis
+- `resultados_ordenacao.csv`, `grafico_aleatorio.png`, `grafico_ordenado.png`, `grafico_inverso.png`
+- `resultados_buscas.csv`, `grafico_buscas.png`
+
+## Uso de ferramentas de IA
+
+O apoio de ferramentas de IA foi utilizado em apoio à escrita de documentação, organização de módulos e revisão de pré/pós-condições.
+
+## Autores
+
+Emanoel Cesar Guimarães Araujo  
+Marcos Juan  
+João Luis  
 Lucas Eduardo
