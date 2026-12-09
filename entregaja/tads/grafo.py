@@ -253,20 +253,33 @@ class Grafo:
             existe aresta u↔v com o peso informado
             retorna True se a aresta foi criada, False se já existia
         """
+        
+def adicionar_aresta(self, u, v, peso=1.0):
+    """
+    Cria uma aresta não direcionada entre dois vértices.
+    Os vértices são criados automaticamente se ainda não existirem.
+    """
+    origem = self._buscar_vertice(u)
+    if origem is None:
+        self.adicionar_vertice(u)
         origem = self._buscar_vertice(u)
-        if origem is None:
-            self.adicionar_vertice(u)
-            origem = self._buscar_vertice(u)
 
-                destino = self._buscar_vertice(v)
-        if destino is None:
-            self.adicionar_vertice(v)
-            destino = self._buscar_vertice(v)
-        atual = origem.arestas
-        while atual is not None:
-            if atual.destino is destino:
-                return False
-            atual = atual.proximo
+    destino = self._buscar_vertice(v)
+    if destino is None:
+        self.adicionar_vertice(v)
+        destino = self._buscar_vertice(v)
+
+    atual = origem.arestas
+    while atual is not None:
+        if atual.destino is destino:
+            return False
+        atual = atual.proximo
+
+    self._adicionar_adjacencia(origem, destino, peso)
+    if origem is not destino:
+        self._adicionar_adjacencia(destino, origem, peso)
+
+    return True
 
         self._adicionar_adjacencia(origem, destino, peso)
         if origem is not destino:
