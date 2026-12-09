@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Tuple
 
+from entregaja.tads.lista_simples import ListaSimples
 
 @dataclass
 class Restaurante:
