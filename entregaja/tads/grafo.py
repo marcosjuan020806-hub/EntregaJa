@@ -258,11 +258,10 @@ class Grafo:
             self.adicionar_vertice(u)
             origem = self._buscar_vertice(u)
 
-        destino = self._buscar_vertice(v)
+                destino = self._buscar_vertice(v)
         if destino is None:
             self.adicionar_vertice(v)
-                        destino = self._buscar_vertice(v)
-
+            destino = self._buscar_vertice(v)
         atual = origem.arestas
         while atual is not None:
             if atual.destino is destino:
